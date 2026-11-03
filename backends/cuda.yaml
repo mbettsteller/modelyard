@@ -1,0 +1,15 @@
+# NVIDIA backend overlay: `modelctl setup --backend cuda`
+# (or: COMPOSE_FILE=compose.yaml:backends/cuda.yaml).
+# Needs the NVIDIA driver + nvidia-container-toolkit. Rootless Podman also needs a
+# CDI spec: sudo nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml
+services:
+  llama:
+    image: ${LLAMA_IMAGE:-ghcr.io/ggml-org/llama.cpp:server-cuda}
+    devices: !reset []
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

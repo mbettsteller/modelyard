@@ -1,0 +1,80 @@
+# modelyard: llama.cpp + Open WebUI (+ Ollama for model management), rootless-Podman first.
+#
+# This file is the Vulkan stack (AMD, Intel and most other GPUs through /dev/dri).
+# Other GPU backends are overlays in backends/; `modelctl setup` links the right
+# one to compose.override.yaml, which podman-compose and docker compose merge
+# automatically. Model selection lives in .env - manage it with `modelctl use`.
+# Defaults below must match modelctl's (src/modelctl/config.py).
+services:
+  llama:
+    image: ${LLAMA_IMAGE:-ghcr.io/ggml-org/llama.cpp:server-vulkan}
+    container_name: modelyard-llama
+    devices:
+      - /dev/dri:/dev/dri
+    # No SELinux relabeling (:z) of the model stores - they can be huge and are
+    # shared with other tools. Disabling label separation for this container
+    # keeps them untouched; mounts are read-only.
+    security_opt:
+      - label=disable
+    environment:
+      # Comma-separated Vulkan device indices; empty = let llama.cpp decide.
+      # `modelctl setup` pins discrete GPUs when an iGPU is also present.
+      - GGML_VK_VISIBLE_DEVICES=${GGML_VK_VISIBLE_DEVICES:-}
+      - MODEL_BLOB=${MODEL_BLOB:-}
+      - MODEL_FILE=${MODEL_FILE:-}
+      - MODEL_NAME=${MODEL_NAME:-}
+      - CTX_SIZE=${CTX_SIZE:-16384}
+      # Big-model / long-context tuning (see llama-entrypoint.sh, `modelctl use --help`)
+      - NGL=${NGL:-999}
+      - N_CPU_MOE=${N_CPU_MOE:-}
+      - NO_REPACK=${NO_REPACK:-}
+      - LOAD_MODE=${LOAD_MODE:-}
+      - NO_WARMUP=${NO_WARMUP:-}
+      - CACHE_TYPE=${CACHE_TYPE:-}
+      - LLAMA_EXTRA_ARGS=${LLAMA_EXTRA_ARGS:-}
+    volumes:
+      - ${OLLAMA_STORE:-./models/ollama}/blobs:/models/blobs:ro
+      - ${HF_MODELS_DIR:-./models/gguf}:/models/hf:ro
+      # Fast-disk scratch dir, preferred for mmap-streamed big models.
+      - ${LOCAL_MODELS_DIR:-./.models}:/models/local:ro
+      - ./llama-entrypoint.sh:/entrypoint.sh:ro
+    # Args are built in a shell script instead of `command:` because
+    # podman-compose interpolates ${VAR} per token (see llama-entrypoint.sh).
+    entrypoint: ["/bin/sh", "/entrypoint.sh"]
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${LLAMA_PORT:-8081}:8080"
+    restart: unless-stopped
+
+  # Management plane only: backs Open WebUI's "Manage Models" dialog (list/
+  # pull/delete into the shared store). Deliberately no GPU - anything chatting
+  # against it runs on CPU; GPU inference is llama.cpp's job.
+  ollama:
+    image: ${OLLAMA_IMAGE:-docker.io/ollama/ollama:latest}
+    container_name: modelyard-ollama
+    security_opt:
+      - label=disable
+    volumes:
+      - ${OLLAMA_STORE:-./models/ollama}:/root/.ollama/models
+    restart: unless-stopped
+
+  openwebui:
+    image: ${WEBUI_IMAGE:-ghcr.io/open-webui/open-webui:main}
+    container_name: modelyard-webui
+    depends_on:
+      - llama
+      - ollama
+    environment:
+      - OPENAI_API_BASE_URL=http://llama:8080/v1
+      - OPENAI_API_KEY=local
+      # Only effective on a fresh volume; afterwards the value lives in
+      # webui.db (Admin Settings > Connections).
+      - ENABLE_OLLAMA_API=true
+      - OLLAMA_BASE_URL=http://ollama:11434
+    volumes:
+      - openwebui-data:/app/backend/data
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${WEBUI_PORT:-3000}:8080"
+    restart: unless-stopped
+
+volumes:
+  openwebui-data:

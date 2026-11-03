@@ -1,0 +1,12 @@
+# AMD ROCm backend overlay (experimental): `modelctl setup --backend rocm`.
+# On RDNA GPUs Vulkan is usually as fast and needs no extra drivers - try it first.
+# If /dev/kfd is not world-accessible on your distro (e.g. 0660 root:render),
+# add `group_add: [keep-groups]` (Podman) or the render/video GIDs (Docker).
+services:
+  llama:
+    image: ${LLAMA_IMAGE:-ghcr.io/ggml-org/llama.cpp:server-rocm}
+    devices:
+      - /dev/kfd:/dev/kfd
+    environment:
+      # ROCm device indices, e.g. 0 to keep an AMD iGPU out; empty = all.
+      - HIP_VISIBLE_DEVICES=${HIP_VISIBLE_DEVICES:-}

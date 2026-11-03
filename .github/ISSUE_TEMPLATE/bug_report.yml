@@ -1,0 +1,53 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you run, what did you expect, what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: "`modelctl doctor` output"
+      description: Run `hatch run modelctl doctor` (or `modelctl doctor`) in the stack directory and paste the full output.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: backend
+    attributes:
+      label: Backend
+      options: [vulkan, cuda, rocm, cpu]
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU(s) and driver
+      placeholder: e.g. AMD RX 7900 XTX, Mesa 25.2 RADV / NVIDIA RTX 4090, driver 580
+    validations:
+      required: true
+  - type: input
+    id: distro
+    attributes:
+      label: Distribution and kernel
+      placeholder: e.g. Fedora 44, kernel 7.2
+    validations:
+      required: true
+  - type: input
+    id: compose
+    attributes:
+      label: Container engine and compose versions
+      description: Output of `podman --version` / `docker --version` and `podman-compose --version` / `docker compose version`
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: llama-server logs
+      description: Output of `podman logs modelyard-llama` (or `docker logs modelyard-llama`), trimmed to the relevant part.
+      render: text

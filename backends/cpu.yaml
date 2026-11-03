@@ -1,0 +1,8 @@
+# CPU-only overlay: `modelctl setup --backend cpu`. Expect a few tokens/s on
+# small models; use quantized GGUFs (Q4_K_M) and a modest context.
+services:
+  llama:
+    image: ${LLAMA_IMAGE:-ghcr.io/ggml-org/llama.cpp:server}
+    devices: !reset []
+    environment:
+      - NGL=0

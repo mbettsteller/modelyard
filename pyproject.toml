@@ -1,0 +1,86 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "modelyard"
+dynamic = ["version"]
+description = "modelyard: local LLMs on any GPU - llama.cpp + Open WebUI compose stack, configured by the modelctl CLI"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Markus Bettsteller" }]
+requires-python = ">=3.11"
+dependencies = []  # stdlib only, on purpose
+keywords = ["llama.cpp", "gguf", "ollama", "open-webui", "vulkan", "podman", "llm"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.urls]
+Homepage = "https://github.com/mbettsteller/modelyard"
+Source = "https://github.com/mbettsteller/modelyard"
+Issues = "https://github.com/mbettsteller/modelyard/issues"
+Changelog = "https://github.com/mbettsteller/modelyard/blob/main/CHANGELOG.md"
+
+[project.scripts]
+modelctl = "modelctl.cli:main"
+
+[tool.hatch.version]
+path = "src/modelctl/__init__.py"
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "src", "tests", "backends", "docs", "compose.yaml", "llama-entrypoint.sh", ".env.example",
+  "README.md", "CHANGELOG.md", "LICENSE", "CONTRIBUTING.md", "SECURITY.md",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/modelctl"]
+
+[tool.hatch.envs.default]
+dev-mode = true
+
+# `hatch test` (pytest, optional --cover) and `hatch fmt` (ruff) use hatch's
+# built-in environments; only project-specific settings live here.
+[tool.hatch.envs.hatch-test]
+default-args = ["tests"]
+
+[[tool.hatch.envs.hatch-test.matrix]]
+python = ["3.11", "3.12", "3.13", "3.14"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers"]
+
+[tool.coverage.run]
+source_pkgs = ["modelctl"]
+branch = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+extend-ignore = [
+  "T201",    # print is the CLI's output channel
+  "FBT001",  # boolean positional args in small internal helpers
+  "FBT002",
+  "TRY003",  # long messages in UserError are the UX
+  "EM101",
+  "EM102",
+  "S603",    # subprocess with fixed argv lists (vulkaninfo, nvidia-smi)
+  "RUF001",  # ✓/✗ symbols in doctor output
+  "PLR2004", # small literal constants (1024, part counts) read fine inline
+  "TC001",   # type-checking-only import blocks add noise for a tiny CLI
+  "TC003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "ARG", "INP001", "SLF001"]
